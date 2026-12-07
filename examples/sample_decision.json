@@ -1,0 +1,40 @@
+{
+  "note": "Synthetic example. Tickers and numbers are made up.",
+  "slot": "15:20 KST",
+  "account": "paper-example",
+  "decisions": [
+    {
+      "ticker": "Example stock A",
+      "action": "ADD",
+      "size_change_pct": 2.0,
+      "evidence": [
+        "price and volume trend strengthened over the last 20 sessions",
+        "foreign and institutional net buying turned positive over 5 sessions"
+      ],
+      "risks": ["a sector-wide pullback would hit this position first"],
+      "invalidation": "a close below the 60-session low"
+    },
+    {
+      "ticker": "Example ETF B",
+      "action": "TRIM",
+      "size_change_pct": -3.0,
+      "evidence": [
+        "position is at the 10% single-holding cap",
+        "a new filing raised uncertainty the model cannot price yet"
+      ],
+      "risks": ["the filing may turn out to be routine"],
+      "invalidation": "the filing is clarified or corrected"
+    },
+    {
+      "ticker": "Example stock C",
+      "action": "HOLD",
+      "size_change_pct": 0.0,
+      "evidence": [
+        "no material news; trend unchanged",
+        "position size is within limits"
+      ],
+      "risks": ["earnings release next week"],
+      "invalidation": "earnings guidance cut"
+    }
+  ]
+}

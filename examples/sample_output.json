@@ -1,0 +1,26 @@
+{
+  "headline": "Afternoon check: add one name, trim one, leave one unchanged",
+  "lines": [
+    {
+      "ticker": "Example stock A",
+      "action": "ADD",
+      "why": "Price and volume strengthened over the last 20 sessions, and foreign and institutional net buying turned positive over 5 sessions.",
+      "what_would_change": "A close below the 60-session low would change this view."
+    },
+    {
+      "ticker": "Example ETF B",
+      "action": "TRIM",
+      "why": "The position is at the 10% single-holding cap, and a new filing raised uncertainty the model cannot price yet.",
+      "what_would_change": "The view would change if the filing is clarified or corrected."
+    },
+    {
+      "ticker": "Example stock C",
+      "action": "HOLD",
+      "why": "There is no material news, the trend is unchanged, and the position size is within limits.",
+      "what_would_change": "An earnings guidance cut would change this view."
+    }
+  ],
+  "read_time_seconds": 40,
+  "disclaimer": "Paper trading only. This is not investment advice.",
+  "model": "grok-4.7"
+}
