@@ -8,8 +8,8 @@ AIC is organised like a small investment firm. Each role is a separate AI agent 
 Collect     prices, investor flow, filings, news for 626 instruments
             each record is hashed together with its capture time
    ↓
-Analyse     a market analyst and a material-event analyst write separate reports
-            both reports are sealed before anyone reads them
+Analyse     analyst reports are sealed before any PM reads them
+            (specialized two-layer / Grok material-event analyst integration is planned next)
    ↓
 Prepare     one shared input: up to 16 shortlisted candidates plus each account's holdings
    ↓
@@ -26,8 +26,7 @@ Decisions are made at two fixed times, 10:00 and 15:20 KST. The 15:20 decision l
 
 | Role | Job |
 |---|---|
-| Market analyst | Trends, flows and regime, written once for everyone |
-| Material-event analyst | Filings and news that could move a position |
+| Integrated / market analyst | Trends, flows, filings, and regime context sealed for shared PM inputs (with specialized market vs. material-event analysts evaluated separately in AIC's experimental research track; Grok-backed material-event analysis is planned next) |
 | Portfolio manager (PM) | Final decision for one paper account. Each PM has its own temperament and state |
 | CHIP researcher | Designs and tests strategy modules |
 | Agent researcher | Compares how the agents themselves perform |
@@ -47,4 +46,4 @@ A CHIP is a strategy module that can be swapped in and out, such as a trend sign
 
 ## Where Grok fits
 
-Adding a model is adding an account, not rewriting the system. A Grok PM would read the same sealed input at the same time as the existing PMs, on its own paper account, so the comparison is fair. Grok's real-time context is also a natural fit for the material-event analyst.
+Today only the standalone xAI Responses API client and `advice_card` explainer (`aic_grok`) are built and tested against `grok-4.7` (not yet wired into the daily paper pipeline). Adding a model is adding an account, not rewriting the system: a planned third Grok PM would read the same sealed input at the same time as the existing PMs on its own paper account, and Grok's real-time context is also planned for AIC's material-event analyst slot.

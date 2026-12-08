@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 from typing import Callable
 
-from .client import call_responses
+from .client import GrokApiError, call_responses
 
 ACTIONS = {"ADD", "TRIM", "HOLD", "EXIT", "BUY", "SELL"}
 DISCLAIMER = "Paper trading only. This is not investment advice."
@@ -43,23 +43,53 @@ def build_prompt(decision: dict, language: str = "English") -> str:
 
 
 def _first_json_object(text: str) -> dict:
+    if not isinstance(text, str):
+        raise CardError("model output must be text")
     start = text.find("{")
     if start == -1:
         raise CardError("no JSON object in model output")
-    obj, _ = json.JSONDecoder().raw_decode(text[start:])
+    try:
+        obj, _ = json.JSONDecoder().raw_decode(text[start:])
+    except json.JSONDecodeError:
+        raise CardError("malformed JSON in model output") from None
     if not isinstance(obj, dict):
         raise CardError("model output is not a JSON object")
     return obj
 
 
+def validate_decision(decision: dict) -> None:
+    if not isinstance(decision, dict):
+        raise CardError("decision must be a JSON object")
+    items = decision.get("decisions")
+    if not isinstance(items, list) or not items:
+        raise CardError("decision needs a non-empty 'decisions' list")
+    for d in items:
+        if not isinstance(d, dict):
+            raise CardError("each decision entry must be an object")
+        ticker = d.get("ticker")
+        if not isinstance(ticker, str) or not ticker.strip():
+            raise CardError("decision entry is missing ticker")
+        action = d.get("action")
+        if not isinstance(action, str) or action.upper() not in ACTIONS:
+            raise CardError(f"unknown action: {action!r}")
+
+
 def parse_card(text: str, decision: dict) -> dict:
+    validate_decision(decision)
     card = _first_json_object(text)
+    headline = card.get("headline")
     lines = card.get("lines")
-    if not isinstance(card.get("headline"), str) or not isinstance(lines, list):
+    if not isinstance(headline, str) or not headline.strip() or not isinstance(lines, list) or not lines:
         raise CardError("card is missing headline or lines")
+    if "read_time_seconds" in card:
+        rts = card["read_time_seconds"]
+        if isinstance(rts, bool) or not isinstance(rts, int) or rts <= 0:
+            raise CardError("read_time_seconds must be a positive integer")
     for line in lines:
-        if not all(isinstance(line.get(k), str) and line[k].strip()
-                   for k in ("ticker", "action", "why", "what_would_change")):
+        if not isinstance(line, dict) or not all(
+            isinstance(line.get(k), str) and line[k].strip()
+            for k in ("ticker", "action", "why", "what_would_change")
+        ):
             raise CardError("card line is missing a field")
     expected = sorted((d["ticker"], d["action"].upper()) for d in decision["decisions"])
     got = sorted((line["ticker"], line["action"].upper()) for line in lines)
@@ -69,19 +99,12 @@ def parse_card(text: str, decision: dict) -> dict:
     return card
 
 
-def validate_decision(decision: dict) -> None:
-    items = decision.get("decisions")
-    if not isinstance(items, list) or not items:
-        raise CardError("decision needs a non-empty 'decisions' list")
-    for d in items:
-        if d.get("action", "").upper() not in ACTIONS:
-            raise CardError(f"unknown action: {d.get('action')!r}")
-
-
 def make_card(decision: dict, *, language: str = "English",
               call: Callable[..., dict] = call_responses) -> dict:
     validate_decision(decision)
     result = call(build_prompt(decision, language))
+    if not isinstance(result, dict) or not isinstance(result.get("output_text"), str):
+        raise CardError("caller did not return valid output_text")
     card = parse_card(result["output_text"], decision)
     card["model"] = result.get("model")
     return card
@@ -93,13 +116,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--language", default="English")
     parser.add_argument("--dry-run", action="store_true", help="print the prompt without calling Grok")
     args = parser.parse_args(argv)
-    decision = json.loads(args.decision_json.read_text(encoding="utf-8"))
-    validate_decision(decision)
-    if args.dry_run:
-        print(build_prompt(decision, args.language))
+    try:
+        decision = json.loads(args.decision_json.read_text(encoding="utf-8"))
+        validate_decision(decision)
+        if args.dry_run:
+            print(build_prompt(decision, args.language))
+            return 0
+        print(json.dumps(make_card(decision, language=args.language), ensure_ascii=False, indent=2))
         return 0
-    print(json.dumps(make_card(decision, language=args.language), ensure_ascii=False, indent=2))
-    return 0
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, CardError, GrokApiError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
